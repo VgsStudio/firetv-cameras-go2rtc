@@ -1,0 +1,23 @@
+# "Alexa, abrir câmeras" -> abre na TV certa. Usa os eventos de voz da integração Alexa Devices.
+# Crie também uma rotina no app Alexa: Quando = Voz "abrir câmeras"; Ação = "Alexa diz" "Abrindo câmeras".
+# Limite: a Amazon nem sempre avisa na hora; pode levar até ~5 min (consulta periódica da integração).
+- id: alexa_abrir_cameras
+  alias: "Alexa: abrir câmeras"
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id:
+        - event.fire_sala_evento_de_voz
+        - event.echo_quarto_evento_de_voz
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ 'mera' in ((trigger.to_state.attributes.voice_command or '') ~ ' ' ~
+                      (trigger.to_state.attributes.voice_reply or '')) | lower }}
+  actions:
+    - choose:
+        - conditions: "{{ trigger.entity_id == 'event.fire_sala_evento_de_voz' }}"
+          sequence:
+            - action: script.abrir_cameras_sala
+      default:
+        - action: script.abrir_cameras_quarto

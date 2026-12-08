@@ -1,0 +1,14 @@
+# Requer a integração "Android TV" (ADB) configurada para a Fire TV.
+# A tecla HOME acorda a Fire TV e, pelo HDMI-CEC, liga a TV; depois abre a página no Fully Kiosk.
+abrir_cameras_sala:
+  alias: Abrir câmeras na TV (Sala)
+  mode: single
+  sequence:
+    - action: androidtv.adb_command
+      target:
+        entity_id: media_player.fire_tv_sala   # troque pelo seu
+      data:
+        command: >-
+          input keyevent KEYCODE_HOME; sleep 3;
+          am start -a android.intent.action.VIEW
+          -d http://IP_DO_HOME_ASSISTANT:1984/tv-ao-vivo.html de.ozerov.fully

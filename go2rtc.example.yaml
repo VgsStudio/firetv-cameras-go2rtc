@@ -1,0 +1,21 @@
+# Copie para /config/go2rtc.yaml (add-on go2rtc do Home Assistant) e troque USUARIO, SENHA e os IPs.
+# Proteja o arquivo: chmod 600 /config/go2rtc.yaml
+
+api:
+  # Serve a página da TV e o player do go2rtc a partir desta pasta.
+  # Atenção: isso substitui a interface web própria do go2rtc na porta 1984 (a API continua).
+  static_dir: /config/go2rtc-www
+
+streams:
+  # Gravador Intelbras/Dahua: substream (subtype=1) de cada canal
+  cam1: rtsp://USUARIO:SENHA@IP_DO_GRAVADOR:554/cam/realmonitor?channel=1&subtype=1
+  cam2: rtsp://USUARIO:SENHA@IP_DO_GRAVADOR:554/cam/realmonitor?channel=2&subtype=1
+  # ... um por canal
+
+  # Câmera Tapo: conta da câmera (app Tapo > Configurações avançadas > Conta da câmera), stream2 = baixa resolução
+  cam9: rtsp://USUARIO_TAPO:SENHA_TAPO@IP_DA_TAPO:554/stream2
+
+  # Versão MJPEG de cada câmera (o ffmpeg do go2rtc converte só enquanto alguém assiste)
+  cam1_mjpeg: ffmpeg:cam1#video=mjpeg
+  cam2_mjpeg: ffmpeg:cam2#video=mjpeg
+  cam9_mjpeg: ffmpeg:cam9#video=mjpeg#width=640   # reduz a resolução de câmeras maiores

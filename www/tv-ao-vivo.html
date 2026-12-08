@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câmeras ao vivo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: sans-serif; }
+  main { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2px; height: 100vh; }
+  .q { position: relative; min-height: 0; background: #111; }
+  .q video-stream, .q video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+  .q .info { display: none; }   /* o gravador já escreve nome e hora no vídeo */
+  /* Exemplo: câmera 9 instalada de lado; gira 90° anti-horário, em pé e sem corte */
+  .q[data-cam="9"] video { transform: rotate(-90deg) scale(0.5625); }
+  #relogio { display: grid; place-items: center; color: #ccc; font-size: 6vh; }
+</style>
+</head>
+<body>
+<main id="grade"></main>
+<script type="module">
+  // Página leve para a Fire TV: sem o frontend do HA, só o go2rtc mandando o substream (CIF) de cada câmera por MSE.
+  const go2rtc = `http://${location.hostname}:1984/`;
+  await import('./video-stream.js');  // player do go2rtc, copiado para /config/go2rtc-www (static_dir)
+  // Números das câmeras = nomes dos streams no go2rtc (cam1, cam2...). Cada uma precisa também do camN_mjpeg.
+  const cams = [1, 3, 4, 5, 6, 7, 8, 9];
+  // Tudo em MJPEG: o go2rtc converte cada câmera em imagens JPEG e a TV só desenha.
+  // Vídeo (MSE/WebRTC) no WebView da Fire TV deixava 1 ou 2 quadros brancos ou travados, ao acaso.
+  // ponytail: custa ~4% de CPU do HA por câmera (ffmpeg no go2rtc); ?modo=mse volta ao vídeo
+  const modo = {};
+  const grade = document.getElementById('grade');
+  const novo = (q, n) => {
+    q.firstChild?.ondisconnect?.();   // fecha o WebSocket antigo (com background=true o player nunca fecha sozinho)
+    q.replaceChildren();
+    const v = document.createElement('video-stream');
+    v.mode = new URLSearchParams(location.search).get('modo') || modo[n] || 'mjpeg';
+    v.background = true;     // não pausa quando a tela perde o foco
+    v.src = go2rtc + 'api/ws?src=cam' + n + (v.mode === 'mjpeg' ? '_mjpeg' : '');
+    q.append(v);
+  };
+  for (const n of cams) {
+    const q = document.createElement('div'); q.className = 'q'; q.dataset.cam = n;
+    novo(q, n); grade.append(q);
+    // vigia: se não chegar quadro em 20 s (MJPEG troca o poster; vídeo avança o tempo), reabre só essa câmera
+    let quadros = 0, ultimo = -1;
+    new MutationObserver(() => quadros++).observe(q, { subtree: true, attributes: true, attributeFilter: ['poster'] });
+    setInterval(() => {
+      const t = quadros + (q.querySelector('video')?.currentTime ?? 0);
+      if (t === ultimo) novo(q, n);
+      ultimo = t;
+    }, 20000);
+  }
+  const r = Object.assign(document.createElement('div'), { className: 'q', id: 'relogio' });
+  grade.append(r);
+  const tic = () => r.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  tic(); setInterval(tic, 10000);
+  // ponytail: recarrega a cada 30 min para limpar vazamento de memória do WebView; tirar se a TV ficar estável sem isso
+  setTimeout(() => location.reload(), 30 * 60 * 1000);
+</script>
+</body>
+</html>
