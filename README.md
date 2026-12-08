@@ -43,6 +43,8 @@ Por que a página fica no go2rtc (porta 1984) e não em `/local` do Home Assista
 
 ## Limites conhecidos
 
+- **O Fully se reabre sozinho.** Se ele fica em segundo plano e o sistema o fecha por falta de memória, ele volta para a frente por cima de outro app. Solução usada: uma automação do Home Assistant que, 5 s depois de a Fire TV trocar do Fully para outro app, roda `am force-stop de.ozerov.fully` via ADB (`homeassistant/automations.yaml`). O custo é que reabrir o Fully leva ~30 s.
+- **Ponte Hue emulada (`emulated_hue`) para a Alexa:** funciona, mas a Alexa trata os scripts como lâmpadas e os liga junto com comandos de luz em grupo. Não recomendado para isso.
 - A conversão para MJPEG gasta CPU no servidor (~4% por câmera num Core 2 Duo).
 - `static_dir` esconde a interface web própria do go2rtc.
 - Abrir o app iSIC Lite na Fire TV pode deixar a tela em modo retrato. Para voltar: `adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0`.

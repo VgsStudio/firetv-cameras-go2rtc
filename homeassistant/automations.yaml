@@ -21,3 +21,27 @@
             - action: script.abrir_cameras_sala
       default:
         - action: script.abrir_cameras_quarto
+
+# Fecha o Fully de vez 5 s depois de a Fire TV trocar dele para outro app
+# (senão ele pode ser morto por falta de memória e se reabrir sozinho por cima).
+- id: fire_tvs_fechar_fully
+  alias: "Fire TVs: fechar Fully ao sair das câmeras"
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id:
+        - media_player.fire_tv_sala
+      attribute: app_id
+      from: de.ozerov.fully
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.to_state.attributes.app_id not in [none, '', 'de.ozerov.fully'] }}"
+  actions:
+    - delay: "00:00:05"
+    - condition: template
+      value_template: "{{ state_attr(trigger.entity_id, 'app_id') != 'de.ozerov.fully' }}"
+    - action: androidtv.adb_command
+      target:
+        entity_id: "{{ trigger.entity_id }}"
+      data:
+        command: am force-stop de.ozerov.fully

@@ -53,6 +53,11 @@
   grade.append(r);
   const tic = () => r.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   tic(); setInterval(tic, 10000);
+  // Fora da tela (outro app na frente): fecha todas as câmeras para não gastar memória e rede; ao voltar, recarrega.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) grade.querySelectorAll('video-stream').forEach(v => { v.ondisconnect(); v.remove(); });
+    else location.reload();
+  });
   // ponytail: recarrega a cada 30 min para limpar vazamento de memória do WebView; tirar se a TV ficar estável sem isso
   setTimeout(() => location.reload(), 30 * 60 * 1000);
 </script>
